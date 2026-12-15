@@ -14,3 +14,9 @@ inspect("Nexus-Studio.html",[
   'if(document.querySelectorAll("meter").length!==3)throw Error("barres");',
   'document.body.dataset.result="passed";'
 ].join("\n"));
+inspect("docs/Presentation.html",[
+  'if(articles.length!==12)throw Error("pages");',
+  'const expected=["50 km/h","75 km/h","284 EUR","0 EUR","Web navigateur",null,"250","7",null,null,"13 EUR",null];',
+  'articles.forEach((a,i)=>{show(i); if(expected[i]&&a.querySelector("output").textContent!==expected[i])throw Error("slide "+i);});',
+  'document.body.dataset.result="passed";'
+].join("\n"));

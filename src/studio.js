@@ -7,3 +7,5 @@ const html=fs.readFileSync("src/template.html","utf8")
   .replace("/*ENGINE*/",()=>fs.readFileSync("src/core.js","utf8").replace(/<\/script/gi,"<\\/script"))
   .replace("/*EXAMPLES*/",()=>JSON.stringify(examples).replace(/</g,"\\u003c"));
 fs.writeFileSync("Nexus-Studio.html",html);
+fs.writeFileSync("docs/Presentation.html",fs.readFileSync("src/presentation.html","utf8")
+  .replace("/*ENGINE*/",()=>fs.readFileSync("src/core.js","utf8").replace(/<\/script/gi,"<\\/script")));

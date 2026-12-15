@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS • Du premier calcul à la V1</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0e2238;color:#f5f8ff;font:clamp(17px,1.65vw,30px)/1.45 system-ui}
+main{width:min(90vw,1320px);margin:auto}
+header,footer{display:flex;justify-content:space-between;align-items:center;padding:3vh 0;gap:12px}
+header{color:#86e8cc;letter-spacing:.15em;font-size:.74em;font-weight:700;border-bottom:1px solid #41566b}
+article{min-height:71vh;display:flex;flex-direction:column;justify-content:center;padding:4vh 0}
+h1{font-size:clamp(42px,5.1vw,95px);letter-spacing:-.05em;line-height:1.04;margin:0 0 .45em;max-width:22ch}
+p{margin:0 0 1em;color:#d9e7f2;max-width:74ch}
+output{color:#82efcc;white-space:pre-wrap;overflow-wrap:anywhere;max-height:22vh;overflow:auto;display:block;margin:.5em 0}
+textarea,pre{font: .84em/1.5 ui-monospace,Menlo,monospace;color:#f3f5ff;background:#152f4c;display:block;padding:1em;border:0;border-left:3px solid #80efd3;width:100%;margin:0 0 1em;overflow:auto}
+button{color:white;background:transparent;border:1px solid #7092a9;font:inherit;border-radius:6px;padding:.4em .9em;cursor:pointer}
+button:disabled{opacity:.42;cursor:default}
+button:hover,button:focus,#run{background:#83e5cd;color:#10243b}
+footer{border-top:1px solid #41566b;font-size:.8em}
+a{color:#83e5cd}
+@media print{body{color:black;background:white;font-size:16pt}footer,button,header{display:none}article{break-after:page;min-height:0}p,pre,textarea,output{color:black;background:white}main{width:100%}}
+</style>
+<body><main>
+<header><span>N E X U S &nbsp; / &nbsp; 0.2</span><span id="counter"></span></header>
+<div id="pages"></div>
+<footer><button id="prev">← Retour</button><a href="Vers-V1.md">Feuille de route</a><button id="next">Suite →</button></footer>
+</main>
+<script>
+/*ENGINE*/
+const slides=[
+["Un même calcul sur trois systèmes","NEXUS est un langage expérimental pour écrire des calculs avec leurs unités, les vérifier et les partager. Les exemples de cette présentation s’exécutent dans le navigateur.","print(100 km / 2 h)"],
+["Pourquoi garder les unités ?","Une distance de 150 km parcourue en deux heures donne 75 km/h. Remplace 2 h par 3 h, puis relance le programme. Si tu saisis 0 h, le moteur indique la ligne à corriger.","distance = 150 km\nduree = 2 h\nprint(distance / duree)"],
+["Deux devises, un taux explicite","Avec un taux fictif de 0,92 EUR pour 1 USD, la position totale vaut 284 EUR. Remplace la dernière ligne par print(cash + position) pour voir comment le moteur signale une erreur d’unité.",'cash = 100 EUR\nposition = 200 USD\nprint(cash + fx(position, 0.92, "EUR"))'],
+["Un scénario de marché reproductible","Un call acheté 5 EUR avec un prix d’exercice de 100 EUR atteint l’équilibre à 105 EUR à l’échéance, hors frais. Modifie la prime pour tester un autre seuil. Ce calcul ne valorise pas l’option avant son échéance.",'prime = 5 EUR\nprix = 105 EUR\nprint(max(prix - 100 EUR, 0 EUR) - prime)'],
+["Du fichier au résultat","Le moteur analyse les noms et les appels, puis exécute les instructions. Le terminal passe par Node.js pour communiquer avec macOS, Linux ou Windows. Studio utilise les fonctions du navigateur. Les deux modes partagent le même moteur.","print(os(), arch())"],
+["Un rapport local sous contrôle","Le programme lit entree.txt dans sample et crée rapport.txt dans sortie. Chaque autorisation porte sur un dossier. Pour recommencer, choisis un autre dossier de sortie. Les commandes ci-dessous s’exécutent à la racine du dépôt.",null,"mkdir sortie\nnode nx.js run examples/fichiers.nx --read sample --write sortie"],
+["Des données sans serveur local","SQLite garde les valeurs pendant la commande. Gzip produit un fichier que tu peux conserver. Pour analyser une réponse HTTPS, indique son adresse avec --get. Tu peux aussi travailler sur un texte JSON directement dans cette diapositive.",'donnees = "{\\"volume\\":125}"\nprint(field(donnees, "volume") * 2)'],
+["Un premier modèle prédictif","L’exemple regression.nx apprend une droite à partir de trois points. Le modèle retrouve une pente proche de 2 et une constante proche de 1. Modifie x pour explorer la droite obtenue. Trois points artificiels ne prouvent aucune performance sur des données réelles.","fn modele(x) { return 2*x + 1 }\nprint(modele(3))"],
+["Le matériel dépend du navigateur","Dans Studio, ouvre les tests matériels. Caméra et micro demandent ton accord puis ferment le flux. Le test USB compte les appareils autorisés. Bluetooth vérifie la disponibilité. WebGPU calcule quatre carrés si le matériel le permet.",null,"Exemple à ouvrir dans Studio : materiel.nx\nRésultat attendu du test WebGPU : 1, 4, 9, 16"],
+["Quand compiler en natif ?","La cible Rust sert à tester un petit calcul sans Node lors de son exécution finale. Elle accepte les opérations numériques simples. Pour utiliser des unités, des boucles ou des fonctions, conserve le moteur habituel.",null,"node nx.js native examples/natif.nx demo.rs\nrustc demo.rs -o demo\n./demo"],
+["Où NEXUS apporte un avantage","Pour enseigner les unités ou partager un scénario court, une seule page hors ligne suffit. Pour une application qui demande déjà des bibliothèques spécialisées ou un accès matériel complet, la couverture actuelle reste insuffisante.","fn moyenne(a, b) { return (a + b) / 2 }\nprint(moyenne(10 EUR, 16 EUR))"],
+["Ce qui reste avant la V1","Les prochains jalons portent sur les interfaces, les données persistantes et la gestion des refus matériels. Une V1 stable demandera une syntaxe documentée, des tests de compatibilité, des mesures reproductibles et une procédure de mise à jour.",null,"Version publiée : 0.2.0\nCible : 1.0 stable après validation des critères"]
+];
+const el=id=>document.getElementById(id);
+let index=0;
+function make([title,body,source,command]){
+  const article=document.createElement("article");
+  function add(tag,text){
+    const node=document.createElement(tag);node.textContent=text;article.append(node);return node;
+  }
+  add("h1",title);add("p",body);
+  if(source){
+    const input=add("textarea",source);
+    input.setAttribute("aria-label","Programme NEXUS");input.spellcheck=false;input.rows=source.split("\n").length+1;
+    const actions=add("div",""),run=add("button","Exécuter"),reset=add("button","Rétablir");
+    actions.append(run," ",reset);
+    const out=add("output","");
+    run.onclick=()=>{
+      const lines=[];
+      try{execute(compile(input.value),{print:x=>lines.push(x),os:()=>"Web",arch:()=>"navigateur"});}
+      catch(e){lines.push(e.message);}
+      out.textContent=lines.join("\n");
+    };
+    reset.onclick=()=>{input.value=source;run.click();};
+    run.click();
+  }else add("pre",command);
+  return article;
+}
+const articles=slides.map(make);
+function show(n){
+  index=Math.max(0,Math.min(n,slides.length-1));
+  el("pages").replaceChildren(articles[index]);
+  el("counter").textContent=(index+1)+" / "+slides.length;
+  el("prev").disabled=index===0;el("next").disabled=index===slides.length-1;
+}
+el("next").onclick=()=>show(index+1);
+el("prev").onclick=()=>show(index-1);
+document.onkeydown=e=>{
+  if(e.target.tagName==="TEXTAREA")return;
+  if(e.key==="ArrowRight")show(index+1);
+  if(e.key==="ArrowLeft")show(index-1);
+};
+window.onbeforeprint=()=>el("pages").replaceChildren(...articles);
+window.onafterprint=()=>show(index);
+show(0);
+</script></body></html>

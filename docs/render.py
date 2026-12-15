@@ -22,14 +22,14 @@ def label(x,y,s,size=10,font="R",color=navy):
     c.drawString(x,y,s)
 pages=re.split("^# ",Path("docs/Manuel.md").read_text(),flags=re.M)[1:]
 rect(0,0,595,842,navy)
-label(44,782,"LANGAGE DE PROGRAMMATION      /      VERSION 0.1.0",10,"B",mint)
+label(44,782,"LANGAGE DE PROGRAMMATION      /      VERSION 0.2.0",10,"B",mint)
 label(38,645,"NEXUS",86,"B","#ffffff")
 label(45,597,"Manuel de programmation",26,"R","#ffffff")
 label(46,554,"macOS   /   Windows   /   Linux   /   Navigateur",14,"R",mint)
 for i,p in enumerate(pages,1):
-    y=440-i*47
+    y=480-i*36
     rect(46,y+22,495,0.6,"#38516B")
-    label(46,y,"0"+str(i),11,"M",mint)
+    label(46,y,f"{i:02}",11,"M",mint)
     label(98,y,p.splitlines()[0],13,"B","#ffffff")
 c.showPage()
 for i,p in enumerate(pages,1):
@@ -37,8 +37,8 @@ for i,p in enumerate(pages,1):
     c.bookmarkPage(str(i))
     c.addOutlineEntry(title,str(i))
     rect(0,832,595,10,green)
-    label(44,788,"N E X U S    /    MANUEL     +     0.1.0",10,"B",green)
-    label(509,788,"0"+str(i),13,"M",green)
+    label(44,788,"N E X U S    /    MANUEL     +     0.2.0",10,"B",green)
+    label(509,788,f"{i:02}",13,"M",green)
     label(42,731,title,25,"B")
     y=693
     for part in re.split(r"(~~~\w+\n.*?\n~~~)",body,flags=re.S):

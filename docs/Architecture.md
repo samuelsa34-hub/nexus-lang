@@ -13,6 +13,12 @@ flowchart TD
   G --> J["Linux"]
 ~~~
 
+## Extensions 0.2
+
+Le terminal charge src/services.js. Le chargement HTTPS se fait avant execute, à partir de la seule adresse fournie par la personne qui lance le programme. Les fonctions de SQLite utilisent des requêtes paramétrées. Le module src/rust.js traduit les expressions numériques acceptées en Rust et rejette le reste. Le fichier produit par build conserve uniquement les services de base sans droits de dossier.
+
+Studio charge src/lab.js. Les boutons réalisent les opérations asynchrones. Le code .nx lit ensuite le dernier état disponible. Les fonctions et options sont décrites dans le [manuel](Manuel.md). Le [plan V1](Vers-V1.md) indique les limites par hôte.
+
 ## Contrat du moteur
 
 **compile(source)** reçoit le texte complet et produit un objet JSON avec main (instructions) et functions (paires nom, définition). Une définition contient params et code. Les instructions store, drop, if, while et return font référence à des expressions literal, load, unary, binary ou call. Le jeton t conserve la ligne et la colonne. Ce format interne peut changer entre versions.

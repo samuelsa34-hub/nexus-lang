@@ -17,6 +17,6 @@ jobs:
         env:
           NX_RUST: "1"
       - run: npm run studio
-      - run: git diff --exit-code Nexus-Studio.html
+      - run: git diff --exit-code Nexus-Studio.html docs/Presentation.html
       - run: node tests/browser.js
         if: runner.os == 'Linux'

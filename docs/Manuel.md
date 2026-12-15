@@ -148,4 +148,96 @@ node app.cjs
 ## Étendue des interactions
 Le moteur limite la profondeur à 128 appels utilisateur et la sortie à 100 000 unités de texte, sauts de ligne inclus. Un budget d’étapes ne fixe pas de limite de temps ou de mémoire. Exécute uniquement du code de confiance.
 
-Le terminal dispose de l’identification du système et des fichiers texte autorisés. Les fenêtres d’autres applications, le presse-papiers système, les processus, le réseau, les ports USB, le Bluetooth, la caméra et le GPU demandent des interfaces supplémentaires. Chaque intégration devra gérer les pilotes, les droits et les refus propres à la plateforme.
+Les extensions suivantes dépendent de l’hôte. Studio fournit l’interface et les tests matériels. Le terminal propose SQLite, les archives et une entrée réseau. Le fichier .cjs exclut ces extensions. Les exemples utilisent des données fictives.
+
+# Archives et données
+Les exemples ci-dessous utilisent Node.js 24. Exécute les commandes à la racine du dépôt. Utilise un répertoire vide pour éviter les conflits de noms.
+
+~~~sh
+mkdir fichiers
+node nx.js run examples/archive.nx --write fichiers
+node nx.js run examples/lecture.nx --read fichiers
+node nx.js run examples/base.nx
+~~~
+
+## Compresser puis relire
+**text(x)** transforme une valeur en texte et conserve son unité éventuelle dans la chaîne. **pack(nom, texte)** écrit une archive gzip contenant ce texte. Le nom doit comporter de 1 à 100 lettres ASCII, chiffres, tirets ou traits de soulignement avant .txt.gz. Les noms réservés sont refusés.
+
+**unpack(nom)** décompresse le fichier et renvoie le texte UTF-8. Le premier exemple crée note.txt.gz. Le deuxième affiche « Vitesse = 75 km/h ». La limite est de 1 000 000 octets après décompression et de 1 010 000 octets en entrée compressée. Une archive contient un seul texte.
+
+## Utiliser SQLite en mémoire
+**put(cle, valeur)** enregistre deux textes dans la base temporaire. Une nouvelle écriture sous la même clé remplace la valeur. **get(cle)** relit le texte ou signale une clé absente. La base disparaît à la fin de la commande. L’avertissement expérimental de Node peut apparaître.
+
+~~~text
+put("nom", "essai")
+put("prix", text(125 EUR))
+print(get("nom"), get("prix"))
+~~~
+
+Le troisième exemple de terminal utilise la même technique pour imprimer « central 125 EUR ». Enregistre séparément les résultats importants avec write.
+
+# Une réponse HTTPS en entrée
+Utilise le terminal pour choisir explicitement une adresse publique. Le réseau reste facultatif. Enregistre le code suivant dans un fichier nommé lecture-api.nx.
+
+~~~text
+donnees = api()
+print(field(donnees, "full_name"))
+~~~
+
+## Essai avec un dépôt public
+Depuis le dossier du projet, exécute la commande sur une seule ligne avec une connexion Internet. Le dépôt doit être public et le service disponible.
+
+~~~sh
+node nx.js run lecture-api.nx --get https://api.github.com/repos/samuelsa34-hub/nexus-lang
+~~~
+
+**--get URL** effectue une requête HTTPS avant de lancer les instructions. Le terminal refuse les identifiants dans l’adresse et les redirections. Il interrompt la requête après huit secondes ou au-delà de 1 000 000 octets reçus après décodage. Évite les secrets dans les URL, qui restent dans l’historique du terminal.
+
+**api()** renvoie le texte reçu. Plusieurs appels relisent la même réponse. Une exécution sans --get échoue si elle appelle api. La requête a lieu dès que l’option figure dans la commande run, même si le programme ne lit jamais la réponse.
+
+**field(json, cle)** cherche un champ direct dans un texte JSON. La clé est une chaîne. Les nombres et booléens gardent leur type. Les tableaux et objets sont renvoyés sous forme de texte JSON. Un champ absent ou un JSON invalide provoque une erreur.
+
+## Diagnostiquer un échec
+Le résultat attendu est samuelsa34-hub/nexus-lang. Une réponse HTTP 403 peut signaler une restriction d’accès ou un quota. Vérifie le statut avant de relancer. Les tests automatiques simulent le serveur afin de rester reproductibles hors ligne.
+
+# Interactions dans Studio
+Ouvre Nexus-Studio.html depuis le dossier décompressé, puis déplie Interactions et tests matériels sous l’éditeur. Aucun programme .nx ne peut activer à lui seul un capteur.
+
+## Affichage et saisie
+**bar(libelle, valeur)** ajoute une jauge avec un texte et un nombre sans unité de 0 à 100. Studio limite chaque exécution à 50 jauges. **key()** lit la dernière touche dans la zone de test. **pointer()** renvoie la dernière position sous forme de texte x,y en pixels locaux. Ces deux valeurs restent locales à la page.
+
+Choisis tableau.nx, déplace le pointeur dans la zone puis clique dedans et appuie sur une flèche. Lance le programme. Trois jauges apparaissent. La console indique la touche et la position. Essaie ensuite de remplacer 55 par 105 pour observer le diagnostic.
+
+## Autorisations et matériel
+**device(nom)** lit le dernier résultat du bouton correspondant. Utilise les chaînes camera, micro, usb ou bluetooth. Les valeurs sont des états de test. La mention « non testé » signifie qu’aucun résultat n’est encore disponible.
+
+Les boutons caméra et micro demandent un flux puis ferment ses pistes. USB compte les appareils auxquels le site a déjà accès. Bluetooth interroge la disponibilité du service. Aucun échange de données avec un périphérique USB ou Bluetooth n’est implémenté.
+
+**gpu()** lit le résultat du bouton WebGPU. Le test demande un adaptateur, calcule les carrés de 1 à 4 et contrôle la réponse « 1, 4, 9, 16 ». Le navigateur doit prendre en charge WebGPU. Un environnement sécurisé et un pilote compatible peuvent être nécessaires.
+
+Utilise materiel.nx après les tests. Un refus est un résultat valide. Ne modifie pas les protections du navigateur pour le contourner. Un fichier ouvert localement peut disposer de moins de fonctionnalités qu’une page servie en HTTPS.
+
+# Calcul natif et apprentissage
+La cible Rust expérimentale traduit un sous-ensemble numérique en code source. Le compilateur rustc doit être installé pour la seconde commande. Utilise un dossier où demo.rs et demo sont encore absents.
+
+~~~sh
+node nx.js native examples/natif.nx demo.rs
+rustc demo.rs -o demo
+./demo
+~~~
+
+Sur Windows, choisis rustc demo.rs -o demo.exe puis lance .\demo.exe dans PowerShell. Le programme affiche 75. Un exécutable dépend du système et du processeur ciblés. Recompile le même fichier source pour une autre cible.
+
+## Frontière de la compilation
+**native** prend un fichier .nx et une nouvelle destination .rs. Les nombres sans unités, les affectations, les opérations + - * / % et print avec un seul argument numérique sont admis. Les autres formes produisent une erreur. Rust vérifie que le résultat numérique reste fini. Les formats d’affichage peuvent différer.
+
+Le moteur habituel conserve les fonctions, les boucles et les unités. Pour retrouver toutes ces fonctions, choisis run. L’export build produit un fichier .cjs dépendant de Node.
+
+## Apprendre une droite
+~~~sh
+node nx.js run examples/regression.nx
+~~~
+
+Le programme ajuste y = a × x + b à partir des points (0, 1), (1, 3) et (2, 5). a représente la pente et b l’ordonnée à l’origine. Les écarts e0, e1 et e2 mesurent la différence entre chaque estimation et la valeur observée.
+
+Le pas vaut 0,1. Après 250 mises à jour, la pente approche 2 et l’ordonnée approche 1. Pour x = 3, la prédiction arrondie vaut 7. Le programme vérifie une tolérance de 0,001. Ces données sans bruit illustrent un algorithme et ne démontrent aucune performance prédictive sur les marchés.
