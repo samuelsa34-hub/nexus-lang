@@ -1,0 +1,5 @@
+// Terminal uniquement, voir README.md
+print(list())
+texte = read("entree.txt")
+write("rapport.txt", os() + " / " + arch() + "\n" + texte)
+print("Rapport créé")

@@ -1,0 +1,1 @@
+{"name":"nexus-nx","publisher":"nexus-local","version":"0.1.0","engines":{"vscode":"^1.80.0"},"contributes":{"languages":[{"id":"nexus","extensions":[".nx"]}],"grammars":[{"language":"nexus","scopeName":"source.nexus","path":"./syntaxes/nexus.json"}]}}

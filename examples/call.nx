@@ -1,0 +1,9 @@
+// Résultat à échéance pour une unité, hors frais.
+fn resultat(spot, strike, prime) {
+  return max(spot - strike, 0 EUR) - prime
+}
+prix = 90 EUR
+while prix <= 120 EUR {
+  print(prix, "=>", resultat(prix, 100 EUR, 5 EUR))
+  prix = prix + 5 EUR
+}

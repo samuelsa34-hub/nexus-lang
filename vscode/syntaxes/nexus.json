@@ -1,0 +1,7 @@
+{"scopeName":"source.nexus","patterns":[
+ {"name":"comment.line.double-slash","match":"//.*$"},
+ {"name":"string.quoted.double","begin":"\"","end":"\"","patterns":[{"name":"constant.character.escape","match":"\\\\."}]},
+ {"name":"keyword.control","match":"\\b(fn|if|else|while|let|return)\\b"},
+ {"name":"constant.language","match":"\\b(true|false|km|h|EUR|USD|GBP)\\b"},
+ {"name":"constant.numeric","match":"\\b\\d+(\\.\\d+)?"},
+ {"name":"entity.name.function","match":"\\b\\w+(?=\\()"}]}

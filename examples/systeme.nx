@@ -1,0 +1,6 @@
+print("Plateforme", os(), arch())
+if os() == "Windows" {
+  print("Terminal conseillé : PowerShell")
+} else {
+  print("Terminal disponible")
+}

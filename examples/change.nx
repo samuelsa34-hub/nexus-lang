@@ -1,0 +1,5 @@
+// Taux fictif en EUR par USD.
+cash = 100 EUR
+position = 200 USD
+total = cash + fx(position, 0.92, "EUR")
+print("Total", round(total, 2))

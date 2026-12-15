@@ -1,0 +1,55 @@
+<!doctype html><html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Studio · 0.1</title>
+<style>
+*{box-sizing:border-box}body{background:#edf1f4;color:#13273c;font:16px system-ui;margin:auto;max-width:1180px;padding:4vw}
+header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+b{letter-spacing:4px}header span{margin-left:auto}h1{font-size:clamp(28px,5vw,52px);letter-spacing:-.05em;margin:40px 0 20px}
+button,select,label{border:1px solid #becad6;background:white;padding:11px 15px;border-radius:8px;font:inherit;cursor:pointer}
+#go{background:#005e54;color:white;border-color:#005e54;margin-left:auto;font-weight:bold}
+main{display:grid;grid-template-columns:3fr 2fr;border-radius:14px;overflow:hidden;margin:20px 0;background:#101d31;color:#f2f7ff}
+section{padding:22px;min-width:0}section+section{background:#192c43}h2{font-size:12px;text-transform:uppercase;letter-spacing:2px;color:#83e5cd}
+textarea,pre{font:15px/1.8 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;width:100%;margin:12px 0;border:none;background:none;color:inherit;min-height:320px}
+pre{color:#aff6d8;max-height:450px;overflow:auto}footer{justify-content:space-between;font-size:14px}
+@media(max-width:750px){main{display:block}textarea{min-height:260px}pre{min-height:100px}section{padding:14px}#go{margin:0}}
+</style>
+<header><b>◩ NEXUS</b> Studio <span>0.1.0 · Hors ligne</span></header>
+<h1>Atelier de programmation</h1>
+<nav><select aria-label="Exemple" id="samples"></select><label>Ouvrir .nx<input hidden id="openFile" type="file" accept=".nx"></label><button id="save">Enregistrer .nx</button><button id="check">Vérifier</button><button id="go">▶ Exécuter</button></nav>
+<main><section><h2>Code source</h2><textarea aria-label="Code" spellcheck="false" autocorrect="off" autocapitalize="off" id="editor"></textarea></section>
+<section><h2>Console</h2><pre aria-live="polite" id="out">Clique sur Exécuter pour démarrer.</pre></section></main>
+<footer><span id="status">Prêt</span><span>⌘ / Ctrl + Entrée pour lancer</span></footer>
+<p>Enregistre ton travail avant de fermer la page. Pour accéder à un dossier, utilise le terminal.</p>
+<script>
+/*ENGINE*/
+const examples=/*EXAMPLES*/;
+const $=id=>document.getElementById(id);
+const editor=$("editor"), samples=$("samples");
+let original=editor.value=examples.vitesse,selected="vitesse";
+for(const k of Object.keys(examples))samples.add(new Option(k+".nx",k));
+function load(text,k){
+  if(original!==editor.value&&!confirm("Remplacer le code modifié ?")){samples.value=selected;return;}
+  selected=samples.value=k;
+  original=editor.value=text;$("out").textContent="";$("status").textContent="Prêt";
+}
+samples.onchange=()=>load(examples[samples.value],samples.value);
+$("openFile").onchange=async e=>{
+  const file=e.target.files[0];if(file)load(await file.text(),"");e.target.value="";
+};
+$("save").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([editor.value],{type:"text/plain"}));
+  a.download="programme.nx";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+function start(check){
+  const lines=[];
+  try{
+    const ir=compile(editor.value);
+    const n=check?0:execute(ir,{print:x=>lines.push(x),os:()=>"Web",arch:()=>"navigateur"});
+    $("out").textContent=lines.join("\n")||(check?"Syntaxe valide":"Terminé sans affichage");
+    $("status").textContent=check?"Vérifié":n+" étapes";
+  }catch(e){$("out").textContent=[...lines,e.message].join("\n");$("status").textContent="Erreur";}
+}
+$("go").onclick=()=>start(false);$("check").onclick=()=>start(true);
+editor.onkeydown=e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();start(false);}};
+</script></html>

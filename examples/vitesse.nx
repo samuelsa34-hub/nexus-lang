@@ -1,0 +1,5 @@
+// Change la distance puis relance le calcul.
+distance = 100 km
+duree = 2 h
+vitesse = distance / duree
+print("Vitesse moyenne", vitesse)
