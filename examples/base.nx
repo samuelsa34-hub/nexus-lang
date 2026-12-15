@@ -1,0 +1,3 @@
+put("scenario", "central")
+put("cours", text(125 EUR))
+print(get("scenario"), get("cours"))

@@ -1,0 +1,5 @@
+print("Caméra", device("camera"))
+print("Micro", device("micro"))
+print("USB", device("usb"))
+print("Bluetooth", device("bluetooth"))
+print("Calcul GPU", gpu())

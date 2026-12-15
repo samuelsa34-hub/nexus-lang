@@ -1,0 +1,5 @@
+bar("Scénario bas", 25)
+bar("Scénario central", 55)
+bar("Scénario haut", 85)
+print("Dernière touche de la zone", key())
+print("Position locale", pointer())

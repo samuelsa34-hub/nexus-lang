@@ -1,7 +1,7 @@
 {
   "name":"nexus-lang-local",
-  "version":"0.1.0",
+  "version":"0.2.0",
   "private":true,
-  "engines":{"node":">=20"},
-  "scripts":{"test":"node --test tests/core.test.js","studio":"node src/studio.js"}
+  "engines":{"node":">=24"},
+  "scripts":{"test":"node --test tests/core.test.js tests/extensions.test.js","studio":"node src/studio.js"}
 }

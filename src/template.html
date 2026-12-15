@@ -1,6 +1,6 @@
 <!doctype html><html lang="fr"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NEXUS Studio · 0.1</title>
+<title>NEXUS Studio · 0.2</title>
 <style>
 *{box-sizing:border-box}body{background:#edf1f4;color:#13273c;font:16px system-ui;margin:auto;max-width:1180px;padding:4vw}
 header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -13,13 +13,19 @@ textarea,pre{font:15px/1.8 ui-monospace,Menlo,monospace;white-space:pre-wrap;ove
 pre{color:#aff6d8;max-height:450px;overflow:auto}footer{justify-content:space-between;font-size:14px}
 @media(max-width:750px){main{display:block}textarea{min-height:260px}pre{min-height:100px}section{padding:14px}#go{margin:0}}
 </style>
-<header><b>◩ NEXUS</b> Studio <span>0.1.0 · Hors ligne</span></header>
+<header><b>◩ NEXUS</b> Studio <span>0.2.0 · Hors ligne</span></header>
 <h1>Atelier de programmation</h1>
 <nav><select aria-label="Exemple" id="samples"></select><label>Ouvrir .nx<input hidden id="openFile" type="file" accept=".nx"></label><button id="save">Enregistrer .nx</button><button id="check">Vérifier</button><button id="go">▶ Exécuter</button></nav>
 <main><section><h2>Code source</h2><textarea aria-label="Code" spellcheck="false" autocorrect="off" autocapitalize="off" id="editor"></textarea></section>
 <section><h2>Console</h2><pre aria-live="polite" id="out">Clique sur Exécuter pour démarrer.</pre></section></main>
 <footer><span id="status">Prêt</span><span>⌘ / Ctrl + Entrée pour lancer</span></footer>
 <p>Enregistre ton travail avant de fermer la page. Pour accéder à un dossier, utilise le terminal.</p>
+<div id="bars"></div>
+<details><summary>Interactions et tests matériels</summary>
+<p id="zone" tabindex="0" style="border:2px dashed #006659;padding:24px">Clique ici puis utilise une flèche ou déplace le pointeur. Lance tableau.nx pour lire les dernières valeurs.</p>
+<p>Chaque bouton lance un test local. Caméra et micro demandent un accès temporaire, puis ferment le flux. Aucune capture enregistrée. USB compte les appareils déjà autorisés. Bluetooth vérifie la disponibilité. Lance materiel.nx après les tests.</p>
+<nav><button id="camera">Caméra</button><button id="micro">Micro</button><button id="usb">USB</button><button id="bluetooth">Bluetooth</button><button id="gpu">WebGPU</button></nav>
+<p id="probe" role="status"></p></details>
 <script>
 /*ENGINE*/
 const examples=/*EXAMPLES*/;
@@ -41,11 +47,13 @@ $("save").onclick=()=>{
   a.href=URL.createObjectURL(new Blob([editor.value],{type:"text/plain"}));
   a.download="programme.nx";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
+/*LAB*/
 function start(check){
+  bars=0;$("bars").textContent="";
   const lines=[];
   try{
     const ir=compile(editor.value);
-    const n=check?0:execute(ir,{print:x=>lines.push(x),os:()=>"Web",arch:()=>"navigateur"});
+    const n=check?0:execute(ir,{...lab,print:x=>lines.push(x),os:()=>"Web",arch:()=>"navigateur"});
     $("out").textContent=lines.join("\n")||(check?"Syntaxe valide":"Terminé sans affichage");
     $("status").textContent=check?"Vérifié":n+" étapes";
   }catch(e){$("out").textContent=[...lines,e.message].join("\n");$("status").textContent="Erreur";}

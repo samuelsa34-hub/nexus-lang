@@ -26,6 +26,8 @@ const priorities=new Map([
   ["+",5],["-",5],["*",6],["/",6],["%",6]
 ]);
 const arities=new Map(Object.entries({
+  put:2,get:1,api:0,pack:2,unpack:1,text:1,field:2,
+  bar:2,key:0,pointer:0,device:1,gpu:0,
   print:-1,assert:1,abs:1,sqrt:1,exp:1,log:1,min:2,max:2,pow:2,round:2,
   os:0,arch:0,list:0,read:1,write:2,fx:3
 }));
@@ -190,7 +192,21 @@ function execute(program,host={},limit=100000){
       (host.print||console.log)(line);return true;
     }
     if(id==="assert"){if(!bool(t,a))fail(t,"Assertion échouée");return true;}
-    if(["os","arch","list","read","write"].includes(id)){
+    if(id==="text")return format(a);
+    if(id==="field"){
+      const obj=JSON.parse(string(t,a)),key=string(t,b);
+      if(obj===null||typeof obj!=="object"||!Object.hasOwn(obj,key))fail(t,"Champ absent");
+      const v=obj[key];
+      if(typeof v==="number")return number(t,v);
+      if(typeof v==="string"||typeof v==="boolean")return v;
+      return JSON.stringify(v);
+    }
+    if(id==="bar"){
+      if(!host.bar)fail(t,"Graphique réservé à Studio");
+      if(numeric(t,b).u||b.n<0||b.n>100)fail(t,"Valeur de 0 à 100 attendue");
+      return host.bar(string(t,a),b.n);
+    }
+    if(["os","arch","list","read","write","put","get","api","pack","unpack","key","pointer","device","gpu"].includes(id)){
       if(!host[id])fail(t,"Accès indisponible : "+id);
       const fields=values.map(v=>string(t,v));
       try{return host[id](...fields);}catch(e){fail(t,e.message);}

@@ -1,6 +1,6 @@
 <!doctype html><html lang="fr"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NEXUS Studio · 0.1</title>
+<title>NEXUS Studio · 0.2</title>
 <style>
 *{box-sizing:border-box}body{background:#edf1f4;color:#13273c;font:16px system-ui;margin:auto;max-width:1180px;padding:4vw}
 header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -13,13 +13,19 @@ textarea,pre{font:15px/1.8 ui-monospace,Menlo,monospace;white-space:pre-wrap;ove
 pre{color:#aff6d8;max-height:450px;overflow:auto}footer{justify-content:space-between;font-size:14px}
 @media(max-width:750px){main{display:block}textarea{min-height:260px}pre{min-height:100px}section{padding:14px}#go{margin:0}}
 </style>
-<header><b>◩ NEXUS</b> Studio <span>0.1.0 · Hors ligne</span></header>
+<header><b>◩ NEXUS</b> Studio <span>0.2.0 · Hors ligne</span></header>
 <h1>Atelier de programmation</h1>
 <nav><select aria-label="Exemple" id="samples"></select><label>Ouvrir .nx<input hidden id="openFile" type="file" accept=".nx"></label><button id="save">Enregistrer .nx</button><button id="check">Vérifier</button><button id="go">▶ Exécuter</button></nav>
 <main><section><h2>Code source</h2><textarea aria-label="Code" spellcheck="false" autocorrect="off" autocapitalize="off" id="editor"></textarea></section>
 <section><h2>Console</h2><pre aria-live="polite" id="out">Clique sur Exécuter pour démarrer.</pre></section></main>
 <footer><span id="status">Prêt</span><span>⌘ / Ctrl + Entrée pour lancer</span></footer>
 <p>Enregistre ton travail avant de fermer la page. Pour accéder à un dossier, utilise le terminal.</p>
+<div id="bars"></div>
+<details><summary>Interactions et tests matériels</summary>
+<p id="zone" tabindex="0" style="border:2px dashed #006659;padding:24px">Clique ici puis utilise une flèche ou déplace le pointeur. Lance tableau.nx pour lire les dernières valeurs.</p>
+<p>Chaque bouton lance un test local. Caméra et micro demandent un accès temporaire, puis ferment le flux. Aucune capture enregistrée. USB compte les appareils déjà autorisés. Bluetooth vérifie la disponibilité. Lance materiel.nx après les tests.</p>
+<nav><button id="camera">Caméra</button><button id="micro">Micro</button><button id="usb">USB</button><button id="bluetooth">Bluetooth</button><button id="gpu">WebGPU</button></nav>
+<p id="probe" role="status"></p></details>
 <script>
 "use strict";
 // Front end: tokens retain source positions for both syntax and runtime errors.
@@ -49,6 +55,8 @@ const priorities=new Map([
   ["+",5],["-",5],["*",6],["/",6],["%",6]
 ]);
 const arities=new Map(Object.entries({
+  put:2,get:1,api:0,pack:2,unpack:1,text:1,field:2,
+  bar:2,key:0,pointer:0,device:1,gpu:0,
   print:-1,assert:1,abs:1,sqrt:1,exp:1,log:1,min:2,max:2,pow:2,round:2,
   os:0,arch:0,list:0,read:1,write:2,fx:3
 }));
@@ -213,7 +221,21 @@ function execute(program,host={},limit=100000){
       (host.print||console.log)(line);return true;
     }
     if(id==="assert"){if(!bool(t,a))fail(t,"Assertion échouée");return true;}
-    if(["os","arch","list","read","write"].includes(id)){
+    if(id==="text")return format(a);
+    if(id==="field"){
+      const obj=JSON.parse(string(t,a)),key=string(t,b);
+      if(obj===null||typeof obj!=="object"||!Object.hasOwn(obj,key))fail(t,"Champ absent");
+      const v=obj[key];
+      if(typeof v==="number")return number(t,v);
+      if(typeof v==="string"||typeof v==="boolean")return v;
+      return JSON.stringify(v);
+    }
+    if(id==="bar"){
+      if(!host.bar)fail(t,"Graphique réservé à Studio");
+      if(numeric(t,b).u||b.n<0||b.n>100)fail(t,"Valeur de 0 à 100 attendue");
+      return host.bar(string(t,a),b.n);
+    }
+    if(["os","arch","list","read","write","put","get","api","pack","unpack","key","pointer","device","gpu"].includes(id)){
       if(!host[id])fail(t,"Accès indisponible : "+id);
       const fields=values.map(v=>string(t,v));
       try{return host[id](...fields);}catch(e){fail(t,e.message);}
@@ -277,7 +299,7 @@ function execute(program,host={},limit=100000){
 }
 if(typeof module!=="undefined")module.exports={compile,execute};
 
-const examples={"vitesse":"// Change la distance puis relance le calcul.\ndistance = 100 km\nduree = 2 h\nvitesse = distance / duree\nprint(\"Vitesse moyenne\", vitesse)\n","change":"// Taux fictif en EUR par USD.\ncash = 100 EUR\nposition = 200 USD\ntotal = cash + fx(position, 0.92, \"EUR\")\nprint(\"Total\", round(total, 2))\n","call":"// Résultat à échéance pour une unité, hors frais.\nfn resultat(spot, strike, prime) {\n  return max(spot - strike, 0 EUR) - prime\n}\nprix = 90 EUR\nwhile prix \u003c= 120 EUR {\n  print(prix, \"=>\", resultat(prix, 100 EUR, 5 EUR))\n  prix = prix + 5 EUR\n}\n","factorielle":"fn fact(n) {\n  if n \u003c= 1 { return 1 }\n  return n * fact(n - 1)\n}\nassert(fact(5) == 120)\nprint(fact(6))\n","systeme":"print(\"Plateforme\", os(), arch())\nif os() == \"Windows\" {\n  print(\"Terminal conseillé : PowerShell\")\n} else {\n  print(\"Terminal disponible\")\n}\n"};
+const examples={"vitesse":"// Change la distance puis relance le calcul.\ndistance = 100 km\nduree = 2 h\nvitesse = distance / duree\nprint(\"Vitesse moyenne\", vitesse)\n","change":"// Taux fictif en EUR par USD.\ncash = 100 EUR\nposition = 200 USD\ntotal = cash + fx(position, 0.92, \"EUR\")\nprint(\"Total\", round(total, 2))\n","call":"// Résultat à échéance pour une unité, hors frais.\nfn resultat(spot, strike, prime) {\n  return max(spot - strike, 0 EUR) - prime\n}\nprix = 90 EUR\nwhile prix \u003c= 120 EUR {\n  print(prix, \"=>\", resultat(prix, 100 EUR, 5 EUR))\n  prix = prix + 5 EUR\n}\n","factorielle":"fn fact(n) {\n  if n \u003c= 1 { return 1 }\n  return n * fact(n - 1)\n}\nassert(fact(5) == 120)\nprint(fact(6))\n","systeme":"print(\"Plateforme\", os(), arch())\nif os() == \"Windows\" {\n  print(\"Terminal conseillé : PowerShell\")\n} else {\n  print(\"Terminal disponible\")\n}\n","regression":"// Ajustement de y = a*x + b sur trois observations.\na = 0\nb = 0\ni = 0\nwhile i \u003c 250 {\n  e0 = b - 1\n  e1 = a + b - 3\n  e2 = 2*a + b - 5\n  a = a - 0.1 * (e1 + 2*e2)\n  b = b - 0.1 * (e0 + e1 + e2)\n  i = i + 1\n}\nprediction = 3*a + b\nprint(\"a\", round(a,4), \"b\", round(b,4))\nprint(\"Estimation pour x = 3\", round(prediction,4))\nassert(abs(prediction - 7) \u003c 0.001)\n","tableau":"bar(\"Scénario bas\", 25)\nbar(\"Scénario central\", 55)\nbar(\"Scénario haut\", 85)\nprint(\"Dernière touche de la zone\", key())\nprint(\"Position locale\", pointer())\n","materiel":"print(\"Caméra\", device(\"camera\"))\nprint(\"Micro\", device(\"micro\"))\nprint(\"USB\", device(\"usb\"))\nprint(\"Bluetooth\", device(\"bluetooth\"))\nprint(\"Calcul GPU\", gpu())\n","natif":"distance = 150\nduree = 2\nprint(distance / duree)\n"};
 const $=id=>document.getElementById(id);
 const editor=$("editor"), samples=$("samples");
 let original=editor.value=examples.vitesse,selected="vitesse";
@@ -296,11 +318,69 @@ $("save").onclick=()=>{
   a.href=URL.createObjectURL(new Blob([editor.value],{type:"text/plain"}));
   a.download="programme.nx";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
+// Device requests are available only from a dedicated click, never from .nx code.
+const sensors=new Map();
+let lastKey="aucune",position="inconnue",bars=0;
+const zone=$("zone");
+zone.onkeydown=e=>{lastKey=e.key;};
+zone.onpointermove=e=>{position=Math.round(e.offsetX)+","+Math.round(e.offsetY);};
+function bar(label,value){
+  if(++bars>50)throw Error("Maximum de 50 barres");
+  const row=document.createElement("p"),meter=document.createElement("meter");
+  meter.min=0;meter.max=100;meter.value=value;
+  row.append(label+" ",meter," "+value+" %");
+  $("bars").append(row);
+  return true;
+}
+async function compute(){
+  const adapter=await navigator.gpu?.requestAdapter();
+  if(!adapter)throw Error("GPU indisponible");
+  const dev=await adapter.requestDevice();
+  try{
+    const storage=dev.createBuffer({size:16,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC});
+    const result=dev.createBuffer({size:16,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+    const module=dev.createShaderModule({code:
+      "@group(0) @binding(0) var<storage,read_write> v:array<u32>;"+
+      "@compute @workgroup_size(4) fn main(@builtin(global_invocation_id) id:vec3<u32>){"+
+      "let x=id.x+1u; v[id.x]=x*x;}"});
+    const pipeline=await dev.createComputePipelineAsync({layout:"auto",compute:{module,entryPoint:"main"}});
+    const group=dev.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:storage}}]});
+    const encoder=dev.createCommandEncoder(),pass=encoder.beginComputePass();
+    pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(1);pass.end();
+    encoder.copyBufferToBuffer(storage,0,result,0,16);
+    dev.queue.submit([encoder.finish()]);
+    await result.mapAsync(GPUMapMode.READ);
+    const value=new Uint32Array(result.getMappedRange()).join(", ");
+    result.unmap();
+    if(value!=="1, 4, 9, 16")throw Error("Calcul invalide");
+    return value;
+  }finally{dev.destroy();}
+}
+async function probe(id){
+  if(id==="gpu")return compute();
+  if(id==="usb")return (await navigator.usb.getDevices()).length+" autorisation(s)";
+  if(id==="bluetooth")return await navigator.bluetooth.getAvailability()?"disponible":"indisponible";
+  const stream=await navigator.mediaDevices.getUserMedia({video:id==="camera",audio:id==="micro"});
+  stream.getTracks().forEach(track=>track.stop());
+  return "test réussi, flux fermé";
+}
+for(const id of ["camera","micro","usb","bluetooth","gpu"]){
+  $(id).onclick=async()=>{
+    $("probe").textContent="Test en cours";
+    let value;
+    try{value=await probe(id);}catch(e){value="refus ou indisponibilité ("+e.name+")";}
+    sensors.set(id,value);$("probe").textContent=id+" — "+value;
+  };
+}
+const lab={bar,key:()=>lastKey,pointer:()=>position,
+  device:id=>sensors.get(id)||"non testé",gpu:()=>sensors.get("gpu")||"non testé"};
+
 function start(check){
+  bars=0;$("bars").textContent="";
   const lines=[];
   try{
     const ir=compile(editor.value);
-    const n=check?0:execute(ir,{print:x=>lines.push(x),os:()=>"Web",arch:()=>"navigateur"});
+    const n=check?0:execute(ir,{...lab,print:x=>lines.push(x),os:()=>"Web",arch:()=>"navigateur"});
     $("out").textContent=lines.join("\n")||(check?"Syntaxe valide":"Terminé sans affichage");
     $("status").textContent=check?"Vérifié":n+" étapes";
   }catch(e){$("out").textContent=[...lines,e.message].join("\n");$("status").textContent="Erreur";}

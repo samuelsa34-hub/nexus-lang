@@ -1,0 +1,3 @@
+distance = 150
+duree = 2
+print(distance / duree)
